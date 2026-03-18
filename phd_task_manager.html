@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PhD Planner">
+<meta name="theme-color" content="#1c1c1e">
+<title>PhD Planner</title>
+<style>
+:root {
+  --bg: #f2f2f7;
+  --card: #ffffff;
+  --card2: #f9f9fb;
+  --text: #1c1c1e;
+  --text2: #6c6c70;
+  --text3: #aeaeb2;
+  --sep: rgba(60,60,67,0.12);
+  --blue: #007aff;
+  --purple: #5856d6;
+  --green: #34c759;
+  --orange: #ff9500;
+  --red: #ff3b30;
+  --teal: #30b0c7;
+  --indigo: #5856d6;
+  --tab-h: 83px;
+  --safe-top: env(safe-area-inset-top, 44px);
+  --safe-bot: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1c1c1e;
+    --card: #2c2c2e;
+    --card2: #3a3a3c;
+    --text: #ffffff;
+    --text2: #ebebf5cc;
+    --text3: #ebebf566;
+    --sep: rgba(255,255,255,0.1);
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body{height:100%;overflow:hidden;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif}
+body{display:flex;flex-direction:column}
+
+/* ── TOP NAV ── */
+.top-bar{
+  padding:calc(var(--safe-top) + 4px) 16px 10px;
+  background:var(--card);
+  border-bottom:0.5px solid var(--sep);
+  display:flex;align-items:flex-end;justify-content:space-between;
+  position:sticky;top:0;z-index:100;
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+}
+.top-bar h1{font-size:28px;font-weight:700;color:var(--text);letter-spacing:-.5px}
+.top-bar .date-chip{font-size:13px;color:var(--text2);font-weight:400;margin-bottom:3px}
+.streak{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:var(--orange)}
+
+/* ── MAIN SCROLL ── */
+.main{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:calc(var(--tab-h) + 8px)}
+
+/* ── PAGES ── */
+.page{display:none;padding:0 0 8px}
+.page.active{display:block}
+
+/* ── SECTION ── */
+.section{padding:20px 16px 0}
+.section-label{font-size:13px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;padding-left:2px}
+
+/* ── CARDS ── */
+.card{background:var(--card);border-radius:12px;overflow:hidden;margin-bottom:16px}
+.card-row{display:flex;align-items:center;padding:12px 14px;border-bottom:0.5px solid var(--sep)}
+.card-row:last-child{border-bottom:none}
+
+/* ── SUMMARY TILES ── */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:0}
+.tile{background:var(--card);border-radius:12px;padding:14px;min-height:80px;display:flex;flex-direction:column;justify-content:space-between}
+.tile-val{font-size:26px;font-weight:700;color:var(--text)}
+.tile-lbl{font-size:12px;color:var(--text2);font-weight:500;margin-top:4px}
+.tile-dot{width:8px;height:8px;border-radius:50%;margin-bottom:4px}
+
+/* ── TIME BAR ── */
+.time-bar-wrap{background:var(--card);border-radius:12px;padding:14px;margin-bottom:16px}
+.time-bar{display:flex;border-radius:8px;overflow:hidden;height:22px;margin:10px 0 8px}
+.time-seg{display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:#fff;transition:flex .3s}
+.legend{display:flex;flex-wrap:wrap;gap:8px}
+.leg{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text2)}
+.leg-dot{width:8px;height:8px;border-radius:50%}
+
+/* ── TASK ITEM ── */
+.task-row{display:flex;align-items:center;padding:12px 14px;border-bottom:0.5px solid var(--sep);gap:12px;cursor:pointer;transition:background .12s;-webkit-user-select:none;user-select:none}
+.task-row:last-child{border-bottom:none}
+.task-row:active{background:var(--card2)}
+.check-circle{width:24px;height:24px;border-radius:50%;border:2px solid var(--sep);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:background .15s,border-color .15s}
+.check-circle.done{border-color:var(--green);background:var(--green)}
+.check-circle.done::after{content:'';display:block;width:12px;height:7px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translateY(-1px)}
+.task-info{flex:1;min-width:0}
+.task-name{font-size:15px;color:var(--text);font-weight:400;transition:color .15s}
+.task-name.done{color:var(--text3);text-decoration:line-through}
+.task-cat-tag{font-size:11px;font-weight:600;padding:2px 7px;border-radius:20px;display:inline-block;margin-top:3px}
+.task-chevron{color:var(--text3);font-size:16px}
+
+/* ── PROGRESS ── */
+.prog-row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:0.5px solid var(--sep)}
+.prog-row:last-child{border-bottom:none}
+.prog-lbl{font-size:14px;color:var(--text);width:130px;flex-shrink:0;font-weight:500}
+.prog-track{flex:1;height:5px;background:var(--bg);border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;border-radius:3px;transition:width .5s cubic-bezier(.4,0,.2,1)}
+.prog-pct{font-size:12px;color:var(--text2);width:34px;text-align:right;flex-shrink:0}
+
+/* ── SCHEDULE ── */
+.schedule-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+.sched-table{border-collapse:separate;border-spacing:4px;min-width:560px;width:100%}
+.sched-table th{font-size:11px;font-weight:600;color:var(--text2);text-align:center;padding:4px 2px;letter-spacing:.03em}
+.sched-table td.time-lbl{font-size:11px;color:var(--text3);white-space:nowrap;padding:2px 6px 2px 0;vertical-align:middle}
+.slot{border-radius:7px;padding:5px 4px;font-size:11px;font-weight:600;text-align:center;min-height:44px;display:flex;align-items:center;justify-content:center;line-height:1.25}
+.slot-rest{background:var(--card2);color:var(--text3)}
+
+/* ── TIPS ── */
+.tip-card{background:var(--card);border-radius:12px;padding:14px;margin-bottom:12px}
+.tip-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.tip-icon{font-size:16px}
+.tip-body{font-size:13px;color:var(--text2);line-height:1.5}
+
+/* ── BOTTOM TABS ── */
+.tab-bar{
+  position:fixed;bottom:0;left:0;right:0;
+  height:var(--tab-h);
+  padding-bottom:var(--safe-bot);
+  background:rgba(255,255,255,0.85);
+  border-top:0.5px solid var(--sep);
+  display:flex;align-items:flex-start;justify-content:space-around;
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  z-index:200;padding-top:10px;
+}
+@media (prefers-color-scheme: dark) {
+  .tab-bar{background:rgba(28,28,30,0.9)}
+}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:0 16px;cursor:pointer;-webkit-user-select:none;user-select:none;transition:opacity .1s}
+.tab:active{opacity:.6}
+.tab-icon{font-size:24px;line-height:1}
+.tab-lbl{font-size:10px;font-weight:500;color:var(--text3)}
+.tab.active .tab-lbl{color:var(--blue)}
+.tab.active .tab-icon{filter:none}
+.tab-icon svg{width:26px;height:26px}
+
+/* ── BADGE ── */
+.badge{background:var(--red);color:#fff;font-size:10px;font-weight:700;border-radius:10px;padding:1px 5px;margin-left:4px;vertical-align:top;line-height:14px;display:inline-block}
+
+/* ── HEADER CHIP ── */
+.priority-chip{font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px}
+
+/* ── FOCUS TIMER ── */
+.timer-card{background:var(--card);border-radius:16px;padding:24px;text-align:center;margin-bottom:16px}
+.timer-display{font-size:60px;font-weight:200;color:var(--text);letter-spacing:-2px;font-variant-numeric:tabular-nums;line-height:1}
+.timer-label{font-size:13px;color:var(--text2);margin-top:6px;font-weight:500}
+.timer-task{font-size:15px;font-weight:600;color:var(--text);margin:14px 0}
+.timer-btns{display:flex;gap:10px;justify-content:center;margin-top:16px}
+.btn{padding:10px 24px;border-radius:22px;border:none;font-size:15px;font-weight:600;cursor:pointer;transition:opacity .1s}
+.btn:active{opacity:.7}
+.btn-primary{background:var(--blue);color:#fff}
+.btn-danger{background:var(--red);color:#fff}
+.btn-ghost{background:var(--card2);color:var(--text)}
+.session-pick{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.dur-btn{padding:7px 14px;border-radius:20px;border:1.5px solid var(--sep);font-size:13px;font-weight:600;color:var(--text2);background:none;cursor:pointer;transition:all .15s}
+.dur-btn.sel{border-color:var(--blue);color:var(--blue);background:rgba(0,122,255,.08)}
+
+/* ── RING ── */
+.ring-wrap{position:relative;width:180px;height:180px;margin:0 auto 8px}
+.ring-wrap svg{transform:rotate(-90deg)}
+.ring-inner{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="top-bar">
+  <div>
+    <div class="date-chip" id="dateChip"></div>
+    <h1>PhD Planner</h1>
+  </div>
+  <div class="streak" id="streakEl">🔥 <span id="streakCount">0</span> day streak</div>
+</div>
+
+<!-- MAIN -->
+<div class="main" id="main">
+
+  <!-- PAGE: TODAY -->
+  <div class="page active" id="page-today">
+
+    <div class="section">
+      <div class="tiles">
+        <div class="tile">
+          <div class="tile-dot" id="dotDone" style="background:var(--green)"></div>
+          <div class="tile-val" id="tileDone">0</div>
+          <div class="tile-lbl">Tasks done today</div>
+        </div>
+        <div class="tile">
+          <div class="tile-dot" id="dotLeft" style="background:var(--orange)"></div>
+          <div class="tile-val" id="tileLeft">12</div>
+          <div class="tile-lbl">Remaining</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="time-bar-wrap">
+        <div class="section-label" style="margin-bottom:0">Daily time plan</div>
+        <div class="time-bar">
+          <div class="time-seg" style="flex:2.5;background:#5856d6">Postdoc 2.5h</div>
+          <div class="time-seg" style="flex:2;background:#34c759">Skills 2h</div>
+          <div class="time-seg" style="flex:1.5;background:#ff9500">RA 1.5h</div>
+          <div class="time-seg" style="flex:1;background:#8e8e93">Rev 1h</div>
+        </div>
+        <div class="legend">
+          <div class="leg"><div class="leg-dot" style="background:#5856d6"></div>Postdoc &amp; Job — Morning</div>
+          <div class="leg"><div class="leg-dot" style="background:#34c759"></div>Skills — Afternoon</div>
+          <div class="leg"><div class="leg-dot" style="background:#ff9500"></div>RA Work — Evening</div>
+          <div class="leg"><div class="leg-dot" style="background:#8e8e93"></div>Revision — Evening</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Today's focus tasks</div>
+      <div class="card" id="todayTasks"></div>
+    </div>
+
+  </div>
+
+  <!-- PAGE: TASKS -->
+  <div class="page" id="page-tasks">
+    <div class="section">
+      <div class="section-label">All tasks by category</div>
+      <div id="allTasksList"></div>
+    </div>
+  </div>
+
+  <!-- PAGE: SCHEDULE -->
+  <div class="page" id="page-schedule">
+    <div class="section">
+      <div class="section-label">Weekly schedule</div>
+      <div class="card" style="padding:12px;margin-bottom:16px">
+        <div class="schedule-scroll">
+          <table class="sched-table" id="schedTable"></table>
+        </div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-label">Time tips</div>
+      <div class="tip-card">
+        <div class="tip-title"><span class="tip-icon">🌅</span>Morning (6–9am) — Peak energy</div>
+        <div class="tip-body">Reserve for postdoc applications, fellowship writing, grant proposals. Your best cognitive hours go to your highest-stakes work.</div>
+      </div>
+      <div class="tip-card">
+        <div class="tip-title"><span class="tip-icon">☀️</span>Afternoon (2–5pm) — Structured learning</div>
+        <div class="tip-body">Dedicate to ML, C++, FEA, and GCI. Skill-building benefits from deliberate, uninterrupted blocks after a break.</div>
+      </div>
+      <div class="tip-card">
+        <div class="tip-title"><span class="tip-icon">🌙</span>Evening (7–10pm) — RA & Revision</div>
+        <div class="tip-body">Experimentation notes, 3D foam analysis, manuscript edits, and core subject revision. These tasks require less ramp-up time.</div>
+      </div>
+      <div class="tip-card">
+        <div class="tip-title"><span class="tip-icon">🎯</span>Batch applications</div>
+        <div class="tip-body">Group postdoc tasks: writing day → host research day → follow-up day. Context switching kills momentum on applications.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE: FOCUS -->
+  <div class="page" id="page-focus">
+    <div class="section">
+      <div class="timer-card">
+        <div class="ring-wrap">
+          <svg width="180" height="180" viewBox="0 0 180 180">
+            <circle cx="90" cy="90" r="80" fill="none" stroke="var(--sep)" stroke-width="8"/>
+            <circle id="timerRing" cx="90" cy="90" r="80" fill="none" stroke="var(--blue)" stroke-width="8"
+              stroke-dasharray="502.65" stroke-dashoffset="0" stroke-linecap="round" style="transition:stroke-dashoffset .5s linear"/>
+          </svg>
+          <div class="ring-inner">
+            <div class="timer-display" id="timerDisplay">25:00</div>
+            <div class="timer-label" id="timerLabel">Ready</div>
+          </div>
+        </div>
+        <div class="timer-task" id="timerTaskName">Select a session length</div>
+        <div class="session-pick">
+          <button class="dur-btn sel" onclick="setDur(25,this)">25 min</button>
+          <button class="dur-btn" onclick="setDur(45,this)">45 min</button>
+          <button class="dur-btn" onclick="setDur(60,this)">60 min</button>
+          <button class="dur-btn" onclick="setDur(90,this)">90 min</button>
+        </div>
+        <div class="timer-btns">
+          <button class="btn btn-primary" id="startBtn" onclick="startTimer()">Start</button>
+          <button class="btn btn-ghost" id="resetBtn" onclick="resetTimer()">Reset</button>
+        </div>
+      </div>
+      <div class="section-label" style="padding:0 16px 8px">Quick start a task</div>
+      <div class="card" id="focusTaskList"></div>
+      <div class="section" style="padding-top:0">
+        <div class="section-label" style="padding-top:16px">Today's sessions</div>
+        <div class="card" id="sessionLog"><div style="padding:16px;text-align:center;font-size:14px;color:var(--text3)">No sessions yet today</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE: PROGRESS -->
+  <div class="page" id="page-progress">
+    <div class="section">
+      <div class="section-label">Overall completion</div>
+      <div class="card" id="progressBars"></div>
+    </div>
+    <div class="section">
+      <div class="section-label">Category breakdown</div>
+      <div id="catBreakdown"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- TAB BAR -->
+<div class="tab-bar">
+  <div class="tab active" id="tab-today" onclick="showPage('today')">
+    <div class="tab-icon">📋</div>
+    <div class="tab-lbl">Today</div>
+  </div>
+  <div class="tab" id="tab-tasks" onclick="showPage('tasks')">
+    <div class="tab-icon">✅</div>
+    <div class="tab-lbl">Tasks</div>
+  </div>
+  <div class="tab" id="tab-schedule" onclick="showPage('schedule')">
+    <div class="tab-icon">📅</div>
+    <div class="tab-lbl">Schedule</div>
+  </div>
+  <div class="tab" id="tab-focus" onclick="showPage('focus')">
+    <div class="tab-icon">⏱️</div>
+    <div class="tab-lbl">Focus</div>
+  </div>
+  <div class="tab" id="tab-progress" onclick="showPage('progress')">
+    <div class="tab-icon">📊</div>
+    <div class="tab-lbl">Progress</div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──
+const CATS = [
+  {
+    id:'postdoc', name:'Postdoc Hunt', color:'#5856d6', bg:'#f0f0ff', txtcol:'#3634c7',
+    badge:'Priority 1', badgeBg:'#f0f0ff', badgeTxt:'#3634c7',
+    tasks:['Applications & follow-ups','Fellowships & host finding','Grant proposal writing']
+  },
+  {
+    id:'job', name:'Job Search', color:'#007aff', bg:'#e8f2ff', txtcol:'#0055cc',
+    badge:'Priority 1', badgeBg:'#e8f2ff', badgeTxt:'#0055cc',
+    tasks:['Aptitude preparation','Applications & networking']
+  },
+  {
+    id:'skill', name:'Skill Upgrading', color:'#34c759', bg:'#e8f8ed', txtcol:'#248a3d',
+    badge:'Priority 2', badgeBg:'#e8f8ed', badgeTxt:'#248a3d',
+    tasks:['Machine Learning','C++ language','Finite Element Analysis','GCI World 2025 — ML']
+  },
+  {
+    id:'ra', name:'RA Work', color:'#ff9500', bg:'#fff4e0', txtcol:'#b36000',
+    badge:'Priority 4', badgeBg:'#fff4e0', badgeTxt:'#b36000',
+    tasks:['Experimentation & characterization','Manuscript preparation','3D foam analysis']
+  },
+  {
+    id:'rev', name:'Core Revision', color:'#8e8e93', bg:'#f2f2f7', txtcol:'#555558',
+    badge:'Priority 3', badgeBg:'#f2f2f7', badgeTxt:'#555558',
+    tasks:['Core subjects revision']
+  }
+];
+
+const SCHEDULE = {
+  slots:['Morning','Afternoon','Evening'],
+  days:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+  data:[
+    [{t:'Applications',c:'#5856d6'},{t:'Fellowships',c:'#5856d6'},{t:'Proposal',c:'#5856d6'},{t:'Applications',c:'#5856d6'},{t:'Networking',c:'#007aff'},{t:'Aptitude',c:'#007aff'},null],
+    [{t:'ML',c:'#34c759'},{t:'C++',c:'#34c759'},{t:'FEA',c:'#34c759'},{t:'GCI/ML',c:'#34c759'},{t:'ML/C++',c:'#34c759'},{t:'FEA deep',c:'#34c759'},null],
+    [{t:'Expt. notes',c:'#ff9500'},{t:'Core sub.',c:'#8e8e93'},{t:'3D foam',c:'#ff9500'},{t:'Core sub.',c:'#8e8e93'},{t:'Manuscript',c:'#ff9500'},{t:'Core sub.',c:'#8e8e93'},null]
+  ]
+};
+
+// ── STATE ──
+function loadState() {
+  try { return JSON.parse(localStorage.getItem('phd_state')||'{}'); } catch(e) { return {}; }
+}
+function saveState(s) {
+  try { localStorage.setItem('phd_state', JSON.stringify(s)); } catch(e) {}
+}
+
+let state = loadState();
+if (!state.done) state.done = {};
+if (!state.sessions) state.sessions = [];
+if (!state.streak) state.streak = 0;
+if (!state.lastDate) state.lastDate = '';
+
+// ── TASK KEY ──
+function tkey(ci, ti) { return CATS[ci].id + '_' + ti; }
+
+// ── DATE ──
+function todayStr() {
+  const d = new Date();
+  return d.toISOString().slice(0,10);
+}
+
+function formatDate(d) {
+  return d.toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'long'});
+}
+
+// ── INIT ──
+document.getElementById('dateChip').textContent = formatDate(new Date());
+
+// streak logic
+const today = todayStr();
+if (state.lastDate !== today) {
+  const yesterday = new Date(); yesterday.setDate(yesterday.getDate()-1);
+  const yStr = yesterday.toISOString().slice(0,10);
+  if (state.lastDate === yStr) { state.streak++; }
+  else if (state.lastDate !== today) { state.streak = 1; }
+  state.lastDate = today;
+  saveState(state);
+}
+document.getElementById('streakCount').textContent = state.streak;
+
+// ── PAGES ──
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'today') renderToday();
+  if (name === 'tasks') renderAllTasks();
+  if (name === 'schedule') renderSchedule();
+  if (name === 'progress') renderProgress();
+  if (name === 'focus') renderFocusPage();
+  document.getElementById('main').scrollTop = 0;
+}
+
+// ── TOGGLE TASK ──
+function toggleTask(key) {
+  state.done[key] = !state.done[key];
+  saveState(state);
+  renderToday();
+  if (document.getElementById('page-tasks').classList.contains('active')) renderAllTasks();
+  if (document.getElementById('page-progress').classList.contains('active')) renderProgress();
+  updateTiles();
+}
+
+// ── TILES ──
+function updateTiles() {
+  let total = 0, done = 0;
+  CATS.forEach((cat, ci) => {
+    cat.tasks.forEach((_, ti) => {
+      total++;
+      if (state.done[tkey(ci, ti)]) done++;
+    });
+  });
+  document.getElementById('tileDone').textContent = done;
+  document.getElementById('tileLeft').textContent = total - done;
+}
+
+// ── TODAY ──
+function renderToday() {
+  updateTiles();
+  const el = document.getElementById('todayTasks');
+  const d = new Date().getDay(); // 0=Sun
+  const dayIdx = d === 0 ? 6 : d - 1;
+  
+  // show tasks relevant to today based on schedule
+  const todaySlots = SCHEDULE.data.map(row => row[dayIdx]).filter(Boolean);
+  const slotLabels = SCHEDULE.slots;
+
+  let html = '';
+  todaySlots.forEach((slot, si) => {
+    // find matching tasks
+    const matchingCat = CATS.find(c => {
+      const n = slot.t.toLowerCase();
+      return n.includes('ml') && c.id==='skill' ||
+             n.includes('c++') && c.id==='skill' ||
+             n.includes('fea') && c.id==='skill' ||
+             n.includes('gci') && c.id==='skill' ||
+             n.includes('application') && (c.id==='postdoc'||c.id==='job') ||
+             n.includes('fellowship') && c.id==='postdoc' ||
+             n.includes('proposal') && c.id==='postdoc' ||
+             n.includes('network') && c.id==='job' ||
+             n.includes('aptitude') && c.id==='job' ||
+             n.includes('expt') && c.id==='ra' ||
+             n.includes('3d') && c.id==='ra' ||
+             n.includes('manuscript') && c.id==='ra' ||
+             n.includes('core') && c.id==='rev';
+    });
+    const cat = matchingCat || CATS[4];
+    const ci = CATS.indexOf(cat);
+    const ti = 0;
+    const key = tkey(ci, ti);
+    const isDone = !!state.done[key];
+    
+    html += `<div class="task-row" onclick="toggleTask('${key}')">
+      <div class="check-circle${isDone?' done':''}"></div>
+      <div class="task-info">
+        <div class="task-name${isDone?' done':''}">${slot.t}</div>
+        <span class="task-cat-tag" style="background:${cat.bg};color:${cat.txtcol}">${slotLabels[si]}</span>
+      </div>
+      <div style="width:10px;height:10px;border-radius:50%;background:${slot.c};flex-shrink:0"></div>
+    </div>`;
+  });
+  el.innerHTML = html || '<div style="padding:16px;text-align:center;color:var(--text3);font-size:14px">Rest day — no tasks scheduled</div>';
+}
+
+// ── ALL TASKS ──
+function renderAllTasks() {
+  const el = document.getElementById('allTasksList');
+  let html = '';
+  CATS.forEach((cat, ci) => {
+    const total = cat.tasks.length;
+    const done = cat.tasks.filter((_,ti) => state.done[tkey(ci,ti)]).length;
+    html += `<div style="margin-bottom:16px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;padding:0 2px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <div style="width:10px;height:10px;border-radius:50%;background:${cat.color}"></div>
+          <span style="font-size:15px;font-weight:600;color:var(--text)">${cat.name}</span>
+        </div>
+        <span class="priority-chip" style="background:${cat.badgeBg};color:${cat.badgeTxt}">${cat.badge}</span>
+      </div>
+      <div class="card">`;
+    cat.tasks.forEach((task, ti) => {
+      const key = tkey(ci, ti);
+      const isDone = !!state.done[key];
+      html += `<div class="task-row" onclick="toggleTask('${key}')">
+        <div class="check-circle${isDone?' done':''}"></div>
+        <div class="task-info">
+          <div class="task-name${isDone?' done':''}">${task}</div>
+        </div>
+      </div>`;
+    });
+    html += `<div style="padding:8px 14px;display:flex;align-items:center;gap:8px;border-top:0.5px solid var(--sep)">
+      <div style="flex:1;height:4px;background:var(--bg);border-radius:2px;overflow:hidden">
+        <div style="height:100%;width:${total?Math.round(done/total*100):0}%;background:${cat.color};border-radius:2px;transition:width .4s"></div>
+      </div>
+      <span style="font-size:12px;color:var(--text2)">${done}/${total}</span>
+    </div>`;
+    html += `</div></div>`;
+  });
+  el.innerHTML = html;
+}
+
+// ── SCHEDULE ──
+function renderSchedule() {
+  const t = document.getElementById('schedTable');
+  const days = SCHEDULE.days;
+  let html = `<tr><td class="time-lbl"></td>`;
+  days.forEach(d => { html += `<th>${d}</th>`; });
+  html += '</tr>';
+  
+  SCHEDULE.slots.forEach((slot, si) => {
+    html += `<tr><td class="time-lbl">${slot}</td>`;
+    SCHEDULE.data[si].forEach(cell => {
+      if (!cell) {
+        html += `<td><div class="slot slot-rest">Rest</div></td>`;
+      } else {
+        const alpha = cell.c + '22';
+        const txtcol = cell.c;
+        html += `<td><div class="slot" style="background:${alpha};color:${txtcol}">${cell.t}</div></td>`;
+      }
+    });
+    html += '</tr>';
+  });
+  t.innerHTML = html;
+}
+
+// ── PROGRESS ──
+function renderProgress() {
+  const pb = document.getElementById('progressBars');
+  const cb = document.getElementById('catBreakdown');
+  
+  let allTotal = 0, allDone = 0;
+  CATS.forEach((cat, ci) => {
+    allTotal += cat.tasks.length;
+    allDone += cat.tasks.filter((_,ti) => state.done[tkey(ci,ti)]).length;
+  });
+  
+  let pbHtml = `<div class="prog-row" style="background:none;padding:12px 14px">
+    <div class="prog-lbl" style="font-size:15px;font-weight:600">Overall</div>
+    <div class="prog-track" style="height:8px">
+      <div class="prog-fill" style="width:${allTotal?Math.round(allDone/allTotal*100):0}%;background:var(--blue)"></div>
+    </div>
+    <div class="prog-pct" style="font-size:14px;font-weight:600;color:var(--text)">${allTotal?Math.round(allDone/allTotal*100):0}%</div>
+  </div>`;
+  pb.innerHTML = pbHtml;
+
+  let cbHtml = '';
+  CATS.forEach((cat, ci) => {
+    const total = cat.tasks.length;
+    const done = cat.tasks.filter((_,ti) => state.done[tkey(ci,ti)]).length;
+    const pct = total ? Math.round(done/total*100) : 0;
+    cbHtml += `<div class="card" style="margin-bottom:12px">
+      <div style="padding:12px 14px 6px;display:flex;align-items:center;justify-content:space-between">
+        <div style="display:flex;align-items:center;gap:8px">
+          <div style="width:10px;height:10px;border-radius:50%;background:${cat.color}"></div>
+          <span style="font-size:14px;font-weight:600;color:var(--text)">${cat.name}</span>
+        </div>
+        <span style="font-size:22px;font-weight:700;color:${cat.color}">${pct}%</span>
+      </div>
+      <div style="padding:4px 14px 14px">
+        <div style="height:6px;background:var(--bg);border-radius:3px;overflow:hidden;margin-bottom:8px">
+          <div style="height:100%;width:${pct}%;background:${cat.color};border-radius:3px;transition:width .4s"></div>
+        </div>`;
+    cat.tasks.forEach((task, ti) => {
+      const isDone = !!state.done[tkey(ci,ti)];
+      cbHtml += `<div style="display:flex;align-items:center;gap:8px;padding:4px 0;border-top:0.5px solid var(--sep)">
+        <div style="width:14px;height:14px;border-radius:50%;border:1.5px solid ${isDone?cat.color:'var(--sep)'};background:${isDone?cat.color:'none'};flex-shrink:0;display:flex;align-items:center;justify-content:center">
+          ${isDone?'<span style="color:#fff;font-size:9px;font-weight:700">✓</span>':''}
+        </div>
+        <span style="font-size:13px;color:${isDone?'var(--text3)':'var(--text)'};${isDone?'text-decoration:line-through':''}">${task}</span>
+      </div>`;
+    });
+    cbHtml += `</div></div>`;
+  });
+  cb.innerHTML = cbHtml;
+}
+
+// ── FOCUS PAGE ──
+function renderFocusPage() {
+  const fl = document.getElementById('focusTaskList');
+  let html = '';
+  CATS.slice(0,3).forEach((cat, ci) => {
+    cat.tasks.slice(0,2).forEach((task, ti) => {
+      if (state.done[tkey(ci,ti)]) return;
+      html += `<div class="task-row" onclick="setFocusTask('${task}')">
+        <div style="width:10px;height:10px;border-radius:50%;background:${cat.color};flex-shrink:0"></div>
+        <div class="task-info">
+          <div class="task-name">${task}</div>
+          <span class="task-cat-tag" style="background:${cat.bg};color:${cat.txtcol}">${cat.name}</span>
+        </div>
+        <div style="font-size:13px;color:var(--text3)">▶</div>
+      </div>`;
+    });
+  });
+  fl.innerHTML = html || '<div style="padding:14px;text-align:center;color:var(--text3);font-size:14px">All priority tasks done! 🎉</div>';
+
+  const sl = document.getElementById('sessionLog');
+  const todaySessions = state.sessions.filter(s => s.date === todayStr());
+  if (todaySessions.length === 0) {
+    sl.innerHTML = '<div style="padding:16px;text-align:center;font-size:14px;color:var(--text3)">No sessions yet today</div>';
+  } else {
+    sl.innerHTML = todaySessions.map(s => `
+      <div class="card-row">
+        <div style="flex:1">
+          <div style="font-size:14px;color:var(--text);font-weight:500">${s.task}</div>
+          <div style="font-size:12px;color:var(--text2)">${s.dur} min · ${s.time}</div>
+        </div>
+        <div style="font-size:20px">✅</div>
+      </div>`).join('');
+  }
+}
+
+// ── TIMER ──
+let timerInterval = null;
+let timerDur = 25 * 60;
+let timerRemaining = 25 * 60;
+let timerRunning = false;
+let focusTaskName = 'Focus session';
+const CIRCUMFERENCE = 2 * Math.PI * 80;
+
+function setDur(mins, btn) {
+  if (timerRunning) return;
+  document.querySelectorAll('.dur-btn').forEach(b => b.classList.remove('sel'));
+  btn.classList.add('sel');
+  timerDur = mins * 60;
+  timerRemaining = timerDur;
+  updateTimerDisplay();
+}
+
+function setFocusTask(name) {
+  focusTaskName = name;
+  document.getElementById('timerTaskName').textContent = name;
+}
+
+function startTimer() {
+  if (timerRunning) {
+    clearInterval(timerInterval);
+    timerRunning = false;
+    document.getElementById('startBtn').textContent = 'Resume';
+    document.getElementById('timerLabel').textContent = 'Paused';
+    return;
+  }
+  timerRunning = true;
+  document.getElementById('startBtn').textContent = 'Pause';
+  document.getElementById('timerLabel').textContent = 'Focusing…';
+  document.getElementById('timerTaskName').textContent = focusTaskName;
+  
+  timerInterval = setInterval(() => {
+    timerRemaining--;
+    updateTimerDisplay();
+    if (timerRemaining <= 0) {
+      clearInterval(timerInterval);
+      timerRunning = false;
+      document.getElementById('startBtn').textContent = 'Start';
+      document.getElementById('timerLabel').textContent = 'Done! 🎉';
+      const now = new Date();
+      state.sessions.push({
+        task: focusTaskName,
+        dur: Math.round(timerDur/60),
+        date: todayStr(),
+        time: now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})
+      });
+      saveState(state);
+      renderFocusPage();
+      resetTimer();
+    }
+  }, 1000);
+}
+
+function resetTimer() {
+  clearInterval(timerInterval);
+  timerRunning = false;
+  timerRemaining = timerDur;
+  document.getElementById('startBtn').textContent = 'Start';
+  document.getElementById('timerLabel').textContent = 'Ready';
+  updateTimerDisplay();
+}
+
+function updateTimerDisplay() {
+  const m = Math.floor(timerRemaining / 60);
+  const s = timerRemaining % 60;
+  document.getElementById('timerDisplay').textContent = String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+  const progress = timerRemaining / timerDur;
+  const offset = CIRCUMFERENCE * (1 - progress);
+  document.getElementById('timerRing').style.strokeDashoffset = offset;
+  const hue = Math.round(progress * 120);
+  document.getElementById('timerRing').style.stroke = `hsl(${hue},80%,45%)`;
+}
+
+// ── BOOT ──
+renderToday();
+</script>
+</body>
+</html>
